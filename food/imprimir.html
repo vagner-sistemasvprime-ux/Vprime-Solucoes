@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>Imprimindo Pedido...</title>
+    <title>Imprimindo...</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -41,18 +41,73 @@
     <div class="card">
         <h2>🖨️ Imprimindo...</h2>
         <div class="spinner"></div>
-        <p>Pedido: <strong id="num-pedido"></strong></p>
+        <p id="titulo-alvo">Pedido: <strong id="num-pedido"></strong></p>
         <p id="status-txt">Aguardando impressora...</p>
     </div>
 
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         const numeroPedido = urlParams.get('pedido');
+        const tipoCaixa = urlParams.get('tipo'); // 'resumo-caixa' ou 'fechamento-caixa'
 
-        if (numeroPedido) {
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+        if (tipoCaixa) {
+            // ==========================================
+            // FLUXO DE CAIXA (Resumo ou Fechamento)
+            // ==========================================
+            document.getElementById('titulo-alvo').innerHTML = "Ação: <strong>" + (tipoCaixa === 'fechamento-caixa' ? 'Fechamento de Caixa' : 'Resumo de Caixa') + "</strong>";
+            
+            const dadosCaixaStr = sessionStorage.getItem('dados_impressao_caixa');
+
+            if (dadosCaixaStr) {
+                const rotaApp = tipoCaixa === 'fechamento-caixa' ? 'imprimir-fechamento-caixa' : 'imprimir-caixa';
+
+                if (isMobile) {
+                    // FLUXO DO CELULAR (ANDROID)
+                    document.getElementById('status-txt').innerText = "Abrindo aplicativo Sentinela...";
+                    setTimeout(function() {
+                        window.location.href = `vprimesentinela://${rotaApp}?dados=` + encodeURIComponent(dadosCaixaStr);
+                    }, 500);
+
+                    setTimeout(function() {
+                        window.close();
+                    }, 2500);
+
+                } else {
+                    // FLUXO DO COMPUTADOR (WINDOWS / PYTHON) - Envia via POST
+                    fetch(`http://127.0.0.1:8080/${rotaApp}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: dadosCaixaStr
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        console.log("Sucesso:", data);
+                        document.querySelector('.spinner').style.display = 'none';
+                        document.getElementById('status-txt').innerHTML = "✅ <b style='color:#28a745;'>Impresso com sucesso!</b>";
+                        
+                        setTimeout(function() {
+                            window.close();
+                        }, 1000);
+                    })
+                    .catch(err => {
+                        console.error("Erro de conexão:", err);
+                        document.querySelector('.spinner').style.display = 'none';
+                        document.getElementById('status-txt').innerHTML = "❌ <b style='color:#dc3545;'>Erro ao comunicar com o PC.</b>";
+                    });
+                }
+            } else {
+                document.getElementById('status-txt').innerText = "Dados do caixa não encontrados no navegador.";
+            }
+
+        } else if (numeroPedido) {
+            // ==========================================
+            // FLUXO DE PEDIDO NORMAL (Seu código original mantido 100%)
+            // ==========================================
             document.getElementById('num-pedido').innerText = "#" + numeroPedido;
-
-            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 
             if (isMobile) {
                 // FLUXO DO CELULAR
@@ -90,7 +145,7 @@
                 });
             }
         } else {
-            document.getElementById('status-txt').innerText = "Número do pedido não informado.";
+            document.getElementById('status-txt').innerText = "Parâmetros de impressão não informados.";
         }
     </script>
 
