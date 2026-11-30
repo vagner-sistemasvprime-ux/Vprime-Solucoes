@@ -58,7 +58,7 @@
             // ==========================================
             document.getElementById('titulo-alvo').innerHTML = "Ação: <strong>" + (tipoCaixa === 'fechamento-caixa' ? 'Fechamento de Caixa' : 'Resumo de Caixa') + "</strong>";
             
-            const dadosCaixaStr = sessionStorage.getItem('dados_impressao_caixa');
+            const dadosCaixaStr = urlParams.get('dados'); // Lê direto da URL
 
             if (dadosCaixaStr) {
                 const rotaApp = tipoCaixa === 'fechamento-caixa' ? 'imprimir-fechamento-caixa' : 'imprimir-caixa';
