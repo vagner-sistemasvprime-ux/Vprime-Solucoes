@@ -1421,11 +1421,13 @@
 
 <!-- MODAL DE EXPANSÃO DE IMAGEM -->
 <div id="modalImagemEvento" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm hidden flex items-center justify-center p-4 transition-opacity duration-300">
-  <button type="button" onclick="fecharModalImagem()" class="absolute top-4 right-4 text-white hover:text-gray-300 text-3xl font-bold p-2 focus:outline-none z-10">
+  <button type="button" onclick="fecharModalImagem()" aria-label="Fechar imagem"
+          class="absolute top-4 right-4 text-white hover:text-gray-300 text-3xl font-bold p-2 focus:outline-none z-10 cursor-pointer">
     <i class="fa-solid fa-xmark"></i>
   </button>
   <div class="relative max-w-4xl max-h-[90vh] w-full flex items-center justify-center">
-    <img id="imgExpandida" src="" alt="Imagem Ampliada" class="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl transition-transform duration-300 scale-95">
+    <img id="imgExpandida" src="" alt="Imagem Ampliada"
+         class="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl transition-transform duration-300 scale-95">
   </div>
 </div>
 
@@ -4096,45 +4098,129 @@ function renderizarEventosHome(listaEventos) {
 }
 
 // ==========================================
-// EXPANDIR E FECHAR IMAGEM DO EVENTO
+// VISUALIZADOR UNIFICADO DE IMAGEM EXPANDIDA
 // ==========================================
-function expandirImagem(url) {
+window.abrirModalImagem = function abrirModalImagem(urlFoto, titulo, fallbackUrl) {
   const modal = document.getElementById("modalImagemEvento");
   const img = document.getElementById("imgExpandida");
   if (!modal || !img) return;
 
-  img.src = url;
+  const altTexto = titulo || "Imagem Ampliada";
+  const imagemPadrao = `https://ui-avatars.com/api/?name=${encodeURIComponent(altTexto)}&background=0284c7&color=ffffff&size=512`;
+  const primeiraUrl = (urlFoto && String(urlFoto).trim()) || fallbackUrl || imagemPadrao;
+  const segundaUrl = (fallbackUrl && String(fallbackUrl).trim() !== primeiraUrl)
+    ? String(fallbackUrl).trim()
+    : imagemPadrao;
+
+  img.alt = altTexto;
+  img.onerror = function onErrorExpandida() {
+    if (img.src !== segundaUrl && segundaUrl) {
+      img.src = segundaUrl;
+    } else if (img.src !== imagemPadrao) {
+      img.onerror = null;
+      img.src = imagemPadrao;
+    } else {
+      img.onerror = null;
+    }
+  };
+
+  img.src = primeiraUrl;
   modal.classList.remove("hidden");
-  
-  // Efeito suave de zoom ao abrir
+  document.body.style.overflow = "hidden";
+
   setTimeout(() => {
     img.classList.remove("scale-95");
     img.classList.add("scale-100");
   }, 10);
-}
+};
 
-function fecharModalImagem() {
+window.expandirImagem = function expandirImagem(url, titulo, fallbackUrl) {
+  window.abrirModalImagem(url, titulo, fallbackUrl);
+};
+
+window.abrirImagemExpandida = function abrirImagemExpandida(url, titulo, fallbackUrl) {
+  window.abrirModalImagem(url, titulo, fallbackUrl);
+};
+
+window.fecharModalImagem = function fecharModalImagem() {
   const modal = document.getElementById("modalImagemEvento");
   const img = document.getElementById("imgExpandida");
   if (!modal || !img) return;
 
   img.classList.remove("scale-100");
   img.classList.add("scale-95");
-  
+
   setTimeout(() => {
+    img.onerror = null;
+    img.removeAttribute("src");
     modal.classList.add("hidden");
-    img.src = "";
+    document.body.style.overflow = "";
   }, 150);
+};
+
+// Abre zoom ao clicar em <img> dentro de #gridEmpresas sem disparar o clique do card
+document.addEventListener("click", function onClickImagemGridEmpresas(e) {
+  const img = e.target.closest("#gridEmpresas img");
+  if (!img) return;
+
+  e.preventDefault();
+  e.stopPropagation();
+  e.stopImmediatePropagation();
+
+  const titulo = img.alt || "Imagem da Empresa";
+  const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(titulo)}&background=0284c7&color=ffffff&size=512`;
+  const imgValida = img.complete && img.naturalWidth > 0;
+  const srcAtual = imgValida ? (img.currentSrc || img.getAttribute("src")) : avatarUrl;
+
+  window.abrirModalImagem(srcAtual, titulo, avatarUrl);
+}, true);
+
+// Fechar ao clicar fora da imagem ou pressionar ESC
+document.addEventListener("click", function onClickBackdropImagem(e) {
+  const modal = document.getElementById("modalImagemEvento");
+  if (modal && !modal.classList.contains("hidden") && e.target === modal) {
+    window.fecharModalImagem();
+  }
+});
+
+document.addEventListener("keydown", function onKeyDownImagem(e) {
+  if (e.key === "Escape") {
+    const modal = document.getElementById("modalImagemEvento");
+    if (modal && !modal.classList.contains("hidden")) {
+      window.fecharModalImagem();
+    }
+  }
+});
+
+// ==========================================
+// FILTROS E BUSCA DO MURAL DE SORTEIOS (ÚNICA DEFINIÇÃO)
+// ==========================================
+function filtrarSorteios() {
+  renderizarSorteios();
 }
 
-// Fechar modal ao clicar fora da imagem ou com a tecla ESC
-document.getElementById("modalImagemEvento")?.addEventListener("click", (e) => {
-  if (e.target.id === "modalImagemEvento") fecharModalImagem();
-});
+function filtrarSorteioPorStatus(status) {
+  filtroSorteioStatusAtual = status;
 
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") fecharModalImagem();
-});
+  document.querySelectorAll(".btn-filtro-sorteio").forEach(btn => {
+    btn.classList.remove("bg-amber-500", "text-white", "active");
+    btn.classList.add("bg-gray-100", "text-gray-600");
+  });
+
+  const mapaBotoes = {
+    todos: "btnFiltroSorteioTodos",
+    ativo: "btnFiltroSorteioAtivos",
+    concluido: "btnFiltroSorteioConcluidos"
+  };
+
+  const btnAtivo = document.getElementById(mapaBotoes[status] || "btnFiltroSorteioTodos");
+  if (btnAtivo) {
+    btnAtivo.classList.remove("bg-gray-100", "text-gray-600");
+    btnAtivo.classList.add("bg-amber-500", "text-white", "active");
+  }
+
+  renderizarSorteios();
+}
 
 // ==========================================
 // BUSCA FLUTUANTE (DROPDOWN) - COM PRIORIDADE PARA DESTAQUES
@@ -4667,54 +4753,6 @@ function removerFotoAchado() {
 
 
 
-// ==========================================
-// VISUALIZADOR GENÉRICO DE IMAGEM EXPANDIDA
-// ==========================================
-function abrirModalImagem(urlFoto) {
-  const modal = document.getElementById("modalImagemEvento");
-  const img = document.getElementById("imgExpandida");
-
-  if (modal && img) {
-    img.src = urlFoto;
-    modal.classList.remove("hidden");
-    
-    // Pequeno efeito de zoom de entrada
-    setTimeout(() => {
-      img.classList.remove("scale-95");
-      img.classList.add("scale-100");
-    }, 10);
-
-    document.body.style.overflow = "hidden";
-  }
-}
-
-// Alias para garantir compatibilidade com a função do Achados e Perdidos
-function abrirImagemExpandida(urlFoto) {
-  abrirModalImagem(urlFoto);
-}
-
-function fecharModalImagem() {
-  const modal = document.getElementById("modalImagemEvento");
-  const img = document.getElementById("imgExpandida");
-
-  if (modal && img) {
-    img.classList.remove("scale-100");
-    img.classList.add("scale-95");
-    
-    setTimeout(() => {
-      modal.classList.add("hidden");
-      document.body.style.overflow = "";
-    }, 150);
-  }
-}
-
-// Fechar ao clicar no fundo preto do modal
-document.addEventListener("click", function(e) {
-  const modal = document.getElementById("modalImagemEvento");
-  if (modal && e.target === modal) {
-    fecharModalImagem();
-  }
-});
 
 
 // ==========================================
@@ -5181,44 +5219,7 @@ function renderizarSorteios(listaOpcional) {
   }).join("");
 }
 
-// ==========================================
-// 3. FUNÇÕES DOS FILTROS E BUSCA
-// ==========================================
-function filtrarSorteios() {
-  renderizarSorteios();
-}
 
-function filtrarSorteioPorStatus(status) {
-  filtroSorteioStatusAtual = status;
-
-  // Atualiza estilização dos botões de filtro
-  document.querySelectorAll('.btn-filtro-sorteio').forEach(btn => {
-    btn.classList.remove('bg-amber-500', 'text-white', 'active');
-    btn.classList.add('bg-gray-100', 'text-gray-600');
-  });
-
-  if (status === 'todos') {
-    const btn = document.getElementById('btnFiltroSorteioTodos');
-    if (btn) {
-      btn.classList.remove('bg-gray-100', 'text-gray-600');
-      btn.classList.add('bg-amber-500', 'text-white', 'active');
-    }
-  } else if (status === 'ativo') {
-    const btn = document.getElementById('btnFiltroSorteioAtivos');
-    if (btn) {
-      btn.classList.remove('bg-gray-100', 'text-gray-600');
-      btn.classList.add('bg-amber-500', 'text-white', 'active');
-    }
-  } else if (status === 'concluido') {
-    const btn = document.getElementById('btnFiltroSorteioConcluidos');
-    if (btn) {
-      btn.classList.remove('bg-gray-100', 'text-gray-600');
-      btn.classList.add('bg-amber-500', 'text-white', 'active');
-    }
-  }
-
-  renderizarSorteios();
-}
 // ==========================================
 // LÓGICA DE FILTROS DO MURAL
 // ==========================================
