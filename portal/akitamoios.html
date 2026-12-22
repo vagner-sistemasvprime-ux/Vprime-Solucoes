@@ -5782,48 +5782,52 @@ function registrarCliqueVaga(idVaga) {
     document.body.classList.remove("overflow-hidden");
   };
 
-  window.abrirModalImagem = function abrirModalImagem(srcPrincipal, altTexto, srcFallback) {
-    const { modal, imgExpandida } = getElementosModal();
-    if (!modal || !imgExpandida) return;
+ window.abrirModalImagem = function abrirModalImagem(srcPrincipal, altTexto, srcFallback) {
+  const modal = document.getElementById("modalImagem");
+  const imgExpandida = document.getElementById("imgExpandida");
+  if (!modal || !imgExpandida) return;
 
-    const titulo = altTexto || "Imagem ampliada";
-    const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(titulo)}&background=0284c7&color=ffffff&size=512`;
-    const primeiraTentativa = srcPrincipal || srcFallback || avatarUrl;
-    const segundaTentativa = (srcFallback && srcFallback !== primeiraTentativa) ? srcFallback : avatarUrl;
+  const titulo = altTexto || "Imagem ampliada";
+  const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(titulo)}&background=0284c7&color=ffffff&size=512`;
+  const primeiraTentativa = srcPrincipal || srcFallback || avatarUrl;
+  const segundaTentativa = (srcFallback && srcFallback !== primeiraTentativa) ? srcFallback : avatarUrl;
 
-    imgExpandida.alt = titulo;
-    imgExpandida.onerror = function onErrorImgExpandida() {
-      if (imgExpandida.src !== segundaTentativa && segundaTentativa) {
-        imgExpandida.src = segundaTentativa;
-      } else if (imgExpandida.src !== avatarUrl) {
-        imgExpandida.onerror = null;
-        imgExpandida.src = avatarUrl;
-      } else {
-        imgExpandida.onerror = null;
-      }
-    };
-
-    imgExpandida.src = primeiraTentativa;
-    modal.classList.remove("hidden");
-    document.body.classList.add("overflow-hidden");
+  imgExpandida.alt = titulo;
+  imgExpandida.onerror = function onErrorImgExpandida() {
+    console.warn("[ZOOM] Falhou ao carregar no modal:", imgExpandida.src);
+    if (imgExpandida.src !== segundaTentativa && segundaTentativa) {
+      imgExpandida.src = segundaTentativa;
+    } else if (imgExpandida.src !== avatarUrl) {
+      imgExpandida.onerror = null;
+      imgExpandida.src = avatarUrl;
+    } else {
+      imgExpandida.onerror = null;
+    }
   };
 
+  imgExpandida.src = primeiraTentativa;
+  modal.classList.remove("hidden");
+  document.body.classList.add("overflow-hidden");
+};
   // Clique em qualquer imagem dentro de #gridEmpresas (fase de captura para vencer o onclick do card)
-  document.addEventListener("click", function onClickGridImagem(e) {
-    const img = e.target.closest("#gridEmpresas img");
-    if (!img) return;
+ document.addEventListener("click", function onClickGridImagem(e) {
+  const img = e.target.closest("#gridEmpresas img");
+  if (!img) return;
 
-    const srcCard = img.currentSrc || img.getAttribute("src") || "";
-    const srcZoom = img.dataset.fullSrc || srcCard;
-    if (!srcCard && !srcZoom) return;
+  e.preventDefault();
+  e.stopPropagation();
+  e.stopImmediatePropagation();
 
-    e.preventDefault();
-    e.stopPropagation();
-    e.stopImmediatePropagation();
+  const titulo = img.alt || "Imagem ampliada";
+  const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(titulo)}&background=0284c7&color=ffffff&size=512`;
 
-    // Prioriza srcCard (que já carregou na tela) e usa srcZoom/avatar como alternativa
-    window.abrirModalImagem(srcCard || srcZoom, img.alt, srcZoom);
-  }, true);
+  // Se a imagem do card não carregou (naturalWidth === 0), já abre o avatar sem quebrar
+  const imagemValidaNoCard = img.complete && img.naturalWidth > 0;
+  const srcCard = imagemValidaNoCard ? (img.currentSrc || img.getAttribute("src")) : avatarUrl;
+  const srcZoom = imagemValidaNoCard ? (img.dataset.fullSrc || srcCard) : avatarUrl;
+
+  window.abrirModalImagem(srcZoom, titulo, srcCard);
+}, true);
 
   // Fechar ao clicar no botão X ou no fundo escuro fora da imagem
   document.addEventListener("click", function onClickFecharModal(e) {
