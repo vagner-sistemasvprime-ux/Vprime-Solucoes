@@ -1865,6 +1865,8 @@ function renderizarGuiaComercialGrid(listaEmpresas, gridElement) {
     const temImagemValida = String(urlImagemBruta).trim().length > 10;
     const urlImagemFinal = temImagemValida ? String(urlImagemBruta).trim() : urlAvatarFallback;
 
+    const nomeEmpresaEscapado = String(nomeEmpresa).replace(/"/g, "&quot;");
+
     // Define visualmente se é DESTAQUE HOME (Amarelo) ou DESTAQUE CATEGORIA (Azul)
     const ehHome = ehDestaqueHome(emp);
     const bordaCard = ehHome ? 'border-2 border-amber-300 hover:border-amber-400' : 'border-2 border-sky-400 hover:border-sky-500';
@@ -1881,11 +1883,12 @@ function renderizarGuiaComercialGrid(listaEmpresas, gridElement) {
 
         <div>
           <div class="w-full h-40 rounded-xl overflow-hidden bg-slate-100 mb-3 relative flex items-center justify-center">
-            <img src="${urlImagemFinal}" 
-                 alt="${nomeEmpresa}" 
-                 onerror="this.onerror=null; this.src='${urlAvatarFallback}';" 
-                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-          </div>
+  <img src="${urlImagemFinal}"
+       alt="${nomeEmpresaEscapado}"
+       data-zoom-img="true"
+       onerror="this.onerror=null; this.src='${urlAvatarFallback}';"
+       class="w-full h-full object-cover group-hover:scale-105 transition duration-300 cursor-zoom-in">
+</div>
 
           <h3 class="font-bold text-gray-900 text-base truncate pr-16">${nomeEmpresa}</h3>
           <p class="text-xs text-sky-600 font-semibold truncate mt-0.5">${categoria}</p>
@@ -1910,6 +1913,19 @@ function renderizarGuiaComercialGrid(listaEmpresas, gridElement) {
     contador.innerText = `${apenasDestaques.length} destaque(s)`;
   }
 }
+
+    document.addEventListener("click", (e) => {
+  const img = e.target.closest("#gridEmpresas img[data-zoom-img='true']");
+  if (!img || !img.src) return;
+
+  e.preventDefault();
+  e.stopPropagation();
+  e.stopImmediatePropagation();
+
+  abrirModalImagem(img.src, img.alt);
+}, true);
+
+    
 // =========================================================
 // FUNÇÃO DISPARADA AO CLICAR EM "VER TODOS OS DESTAQUES"
 // =========================================================
