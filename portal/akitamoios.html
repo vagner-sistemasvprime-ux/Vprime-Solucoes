@@ -5761,43 +5761,44 @@ function registrarCliqueVaga(idVaga) {
 
 
 
-  window.abrirModalImagem = function(src, alt) {
-  console.log("[ZOOM] 2. Entrou em abrirModalImagem:", { src, alt });
-
+window.abrirModalImagem = function(src, alt, fallbackSrc) {
   const modal = document.getElementById("modalImagem");
   const imgExpandida = document.getElementById("imgExpandida");
 
-  console.log("[ZOOM] 3. Elementos do modal:", {
-    modalEncontrado: Boolean(modal),
-    imgExpandidaEncontrada: Boolean(imgExpandida),
-    classesModalAntes: modal ? modal.className : null
-  });
+  if (!modal || !imgExpandida || !src) return;
 
-  if (!modal || !imgExpandida || !src) {
-    console.warn("[ZOOM] Abortou: falta modal, imgExpandida ou src.");
-    return;
-  }
+  const nomeAlt = alt || "Imagem ampliada";
+  const avatarPadrao = `https://ui-avatars.com/api/?name=${encodeURIComponent(nomeAlt)}&background=0284c7&color=ffffff&size=512`;
+  const segundoFallback = fallbackSrc && fallbackSrc !== src ? fallbackSrc : avatarPadrao;
 
+  imgExpandida.onerror = function() {
+    this.onerror = function() {
+      this.onerror = null;
+      this.src = avatarPadrao;
+    };
+    this.src = segundoFallback;
+  };
+
+  imgExpandida.alt = nomeAlt;
   imgExpandida.src = src;
-  imgExpandida.alt = alt || "Imagem ampliada";
+
   modal.classList.remove("hidden");
   document.body.classList.add("overflow-hidden");
-
-  console.log("[ZOOM] 4. Classes do modal depois:", modal.className);
 };
 
 document.addEventListener("click", (e) => {
-  const img = e.target.closest("#gridEmpresas img[data-zoom-img='true']");
+  const img = e.target.closest("#gridEmpresas img");
   if (!img) return;
 
-  const srcAtual = img.dataset.fullSrc || img.currentSrc || img.getAttribute("src");
-  if (!srcAtual) return;
+  const srcCard = img.currentSrc || img.getAttribute("src");
+  const srcAlta = img.dataset.fullSrc || srcCard;
+  if (!srcAlta && !srcCard) return;
 
   e.preventDefault();
   e.stopPropagation();
   e.stopImmediatePropagation();
 
-  window.abrirModalImagem(srcAtual, img.alt);
+  window.abrirModalImagem(srcAlta || srcCard, img.alt, srcCard);
 }, true);
 
 </script>
