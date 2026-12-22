@@ -1427,7 +1427,7 @@
   </button>
   <div class="relative max-w-4xl max-h-[90vh] w-full flex items-center justify-center">
     <img id="imgExpandida" src="" alt="Imagem Ampliada"
-         class="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl transition-transform duration-300 scale-95">
+     class="w-auto h-auto max-w-[92vw] max-h-[88vh] object-contain rounded-xl shadow-2xl transition-transform duration-300 scale-95">
   </div>
 </div>
 
@@ -4191,6 +4191,73 @@ document.addEventListener("keydown", function onKeyDownImagem(e) {
     }
   }
 });
+
+  function obterUrlAltaResolucao(url) {
+  if (!url) return "";
+  const limpa = String(url).trim();
+  if (!limpa || limpa.startsWith("data:image")) return limpa;
+
+  // Links do Google Drive -> LH3 em alta resolução (1600px de largura)
+  const matchDrive = limpa.match(/drive\.google\.com\/file\/d\/([^\/\?]+)/) || limpa.match(/[?&]id=([^&]+)/);
+  if (limpa.includes("drive.google.com") && matchDrive && matchDrive[1]) {
+    return `https://lh3.googleusercontent.com/d/${matchDrive[1]}=w1600`;
+  }
+
+  // URLs LH3 (ex: =w150-rw, =w500-rw, =s150) -> troca para =w1600
+  if (limpa.includes("lh3.googleusercontent.com")) {
+    const base = limpa.split("=")[0];
+    return `${base}=w1600`;
+  }
+
+  return limpa;
+}
+
+window.abrirModalImagem = function abrirModalImagem(urlFoto, titulo, fallbackUrl) {
+  const modal = document.getElementById("modalImagemEvento");
+  const img = document.getElementById("imgExpandida");
+  if (!modal || !img) return;
+
+  const altTexto = titulo || "Imagem Ampliada";
+  const avatarAltaRes = `https://ui-avatars.com/api/?name=${encodeURIComponent(altTexto)}&background=0284c7&color=ffffff&size=800`;
+
+  const urlAlta = obterUrlAltaResolucao(urlFoto);
+  const fallbackAlta = obterUrlAltaResolucao(fallbackUrl) || avatarAltaRes;
+
+  const primeiraUrl = urlAlta || fallbackAlta;
+  const segundaUrl = (fallbackAlta && fallbackAlta !== primeiraUrl)
+    ? fallbackAlta
+    : avatarAltaRes;
+
+  img.alt = altTexto;
+  img.onerror = function onErrorExpandida() {
+    // Se =w1600 falhar em alguma URL LH3 específica, tenta a URL original sem sufixo antes do fallback
+    const originalLimpa = urlFoto ? String(urlFoto).trim() : "";
+    if (originalLimpa && img.src !== originalLimpa && img.dataset.tentouOriginal !== "1") {
+      img.dataset.tentouOriginal = "1";
+      img.src = originalLimpa;
+      return;
+    }
+
+    if (img.src !== segundaUrl && segundaUrl) {
+      img.src = segundaUrl;
+    } else if (img.src !== avatarAltaRes) {
+      img.onerror = null;
+      img.src = avatarAltaRes;
+    } else {
+      img.onerror = null;
+    }
+  };
+
+  delete img.dataset.tentouOriginal;
+  img.src = primeiraUrl;
+  modal.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+
+  setTimeout(() => {
+    img.classList.remove("scale-95");
+    img.classList.add("scale-100");
+  }, 10);
+};
 
 // ==========================================
 // FILTROS E BUSCA DO MURAL DE SORTEIOS (ÚNICA DEFINIÇÃO)
