@@ -2119,12 +2119,12 @@ function renderizarCardsNaGrid(lista, container) {
         <div class="${ehDestaque ? 'pt-1' : ''}">
           <div class="flex items-center gap-4 mb-4">
            <img src="${imgLogo}"
-                 data-full-src="${imgLogoZoom}"
-                 data-zoom-img="true"
-                 alt="${nomeEmpresaEscapado}"
-                 loading="lazy"
-                 decoding="async"
-                 onerror="this.onerror=null; this.src='${urlAvatarPadrao}'; this.dataset.fullSrc='${urlAvatarPadrao}';"
+     alt="${nomeEmpresaEscapado}"
+     data-zoom-img="true"
+     loading="lazy"
+     decoding="async"
+     onerror="this.onerror=null; this.src='${urlAvatarPadrao}';"
+     class="w-16 h-16 rounded-xl object-cover border border-gray-100 shadow-sm flex-shrink-0 cursor-zoom-in hover:opacity-90 transition">
                  class="w-16 h-16 rounded-xl object-cover border border-gray-100 shadow-sm flex-shrink-0 cursor-zoom-in hover:opacity-90 transition">
             <div>
               <h3 class="font-bold text-gray-900 text-lg leading-snug">${emp.Nome_Negocio || 'Sem nome'}</h3>
@@ -5761,45 +5761,99 @@ function registrarCliqueVaga(idVaga) {
 
 
 
-window.abrirModalImagem = function(src, alt, fallbackSrc) {
-  const modal = document.getElementById("modalImagem");
-  const imgExpandida = document.getElementById("imgExpandida");
-
-  if (!modal || !imgExpandida || !src) return;
-
-  const nomeAlt = alt || "Imagem ampliada";
-  const avatarPadrao = `https://ui-avatars.com/api/?name=${encodeURIComponent(nomeAlt)}&background=0284c7&color=ffffff&size=512`;
-  const segundoFallback = fallbackSrc && fallbackSrc !== src ? fallbackSrc : avatarPadrao;
-
-  imgExpandida.onerror = function() {
-    this.onerror = function() {
-      this.onerror = null;
-      this.src = avatarPadrao;
+(function configurarLightboxGuia() {
+  function getElementosModal() {
+    return {
+      modal: document.getElementById("modalImagem"),
+      imgExpandida: document.getElementById("imgExpandida"),
+      btnFechar: document.getElementById("btnFecharModalImagem")
     };
-    this.src = segundoFallback;
+  }
+
+  window.fecharModalImagem = function fecharModalImagem() {
+    const { modal, imgExpandida } = getElementosModal();
+    if (imgExpandida) {
+      imgExpandida.onerror = null;
+      imgExpandida.removeAttribute("src");
+    }
+    if (modal) {
+      modal.classList.add("hidden");
+    }
+    document.body.classList.remove("overflow-hidden");
   };
 
-  imgExpandida.alt = nomeAlt;
-  imgExpandida.src = src;
+  window.abrirModalImagem = function abrirModalImagem(srcPrincipal, altTexto, srcFallback) {
+    const { modal, imgExpandida } = getElementosModal();
+    if (!modal || !imgExpandida) return;
 
-  modal.classList.remove("hidden");
-  document.body.classList.add("overflow-hidden");
-};
+    const titulo = altTexto || "Imagem ampliada";
+    const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(titulo)}&background=0284c7&color=ffffff&size=512`;
+    const primeiraTentativa = srcPrincipal || srcFallback || avatarUrl;
+    const segundaTentativa = (srcFallback && srcFallback !== primeiraTentativa) ? srcFallback : avatarUrl;
 
-document.addEventListener("click", (e) => {
-  const img = e.target.closest("#gridEmpresas img");
-  if (!img) return;
+    imgExpandida.alt = titulo;
+    imgExpandida.onerror = function onErrorImgExpandida() {
+      if (imgExpandida.src !== segundaTentativa && segundaTentativa) {
+        imgExpandida.src = segundaTentativa;
+      } else if (imgExpandida.src !== avatarUrl) {
+        imgExpandida.onerror = null;
+        imgExpandida.src = avatarUrl;
+      } else {
+        imgExpandida.onerror = null;
+      }
+    };
 
-  const srcCard = img.currentSrc || img.getAttribute("src");
-  const srcAlta = img.dataset.fullSrc || srcCard;
-  if (!srcAlta && !srcCard) return;
+    imgExpandida.src = primeiraTentativa;
+    modal.classList.remove("hidden");
+    document.body.classList.add("overflow-hidden");
+  };
 
-  e.preventDefault();
-  e.stopPropagation();
-  e.stopImmediatePropagation();
+  // Clique em qualquer imagem dentro de #gridEmpresas (fase de captura para vencer o onclick do card)
+  document.addEventListener("click", function onClickGridImagem(e) {
+    const img = e.target.closest("#gridEmpresas img");
+    if (!img) return;
 
-  window.abrirModalImagem(srcAlta || srcCard, img.alt, srcCard);
-}, true);
+    const srcCard = img.currentSrc || img.getAttribute("src") || "";
+    const srcZoom = img.dataset.fullSrc || srcCard;
+    if (!srcCard && !srcZoom) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+
+    // Prioriza srcCard (que já carregou na tela) e usa srcZoom/avatar como alternativa
+    window.abrirModalImagem(srcCard || srcZoom, img.alt, srcZoom);
+  }, true);
+
+  // Fechar ao clicar no botão X ou no fundo escuro fora da imagem
+  document.addEventListener("click", function onClickFecharModal(e) {
+    const { modal, imgExpandida, btnFechar } = getElementosModal();
+    if (!modal || modal.classList.contains("hidden")) return;
+
+    if (btnFechar && (e.target === btnFechar || e.target.closest("#btnFecharModalImagem"))) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.fecharModalImagem();
+      return;
+    }
+
+    if (e.target === modal && e.target !== imgExpandida) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.fecharModalImagem();
+    }
+  });
+
+  // Fechar com a tecla ESC
+  document.addEventListener("keydown", function onKeyDownModal(e) {
+    if (e.key === "Escape") {
+      const { modal } = getElementosModal();
+      if (modal && !modal.classList.contains("hidden")) {
+        window.fecharModalImagem();
+      }
+    }
+  });
+})();
 
 </script>
 
