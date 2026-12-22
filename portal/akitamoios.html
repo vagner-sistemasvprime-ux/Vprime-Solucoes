@@ -1908,6 +1908,8 @@ function renderizarGuiaComercialGrid(listaEmpresas, gridElement) {
 
   containerGuia.innerHTML = htmlGrid;
 
+  console.log("[ZOOM] Grid renderizado. Imagens com data-zoom-img:", document.querySelectorAll("#gridEmpresas img[data-zoom-img='true']").length);
+
   const contador = document.getElementById('contadorEmpresas');
   if (contador) {
     contador.innerText = `${apenasDestaques.length} destaque(s)`;
@@ -5750,15 +5752,59 @@ function registrarCliqueVaga(idVaga) {
 
 
 
-     document.addEventListener("click", (e) => {
+  window.abrirModalImagem = function(src, alt) {
+  console.log("[ZOOM] 2. Entrou em abrirModalImagem:", { src, alt });
+
+  const modal = document.getElementById("modalImagem");
+  const imgExpandida = document.getElementById("imgExpandida");
+
+  console.log("[ZOOM] 3. Elementos do modal:", {
+    modalEncontrado: Boolean(modal),
+    imgExpandidaEncontrada: Boolean(imgExpandida),
+    classesModalAntes: modal ? modal.className : null
+  });
+
+  if (!modal || !imgExpandida || !src) {
+    console.warn("[ZOOM] Abortou: falta modal, imgExpandida ou src.");
+    return;
+  }
+
+  imgExpandida.src = src;
+  imgExpandida.alt = alt || "Imagem ampliada";
+  modal.classList.remove("hidden");
+  document.body.classList.add("overflow-hidden");
+
+  console.log("[ZOOM] 4. Classes do modal depois:", modal.className);
+};
+
+document.addEventListener("click", (e) => {
+  const caminho = e.composedPath ? e.composedPath() : [];
   const img = e.target.closest("#gridEmpresas img[data-zoom-img='true']");
-  if (!img || !img.src) return;
+
+  if (e.target.closest("#gridEmpresas")) {
+    console.log("[ZOOM] 1. Clique dentro de #gridEmpresas:", {
+      alvoExato: e.target.tagName,
+      classesAlvo: e.target.className,
+      achouImgZoom: Boolean(img),
+      ordemCaminho: caminho.slice(0, 5).map(el => el.tagName || el.nodeName)
+    });
+  }
+
+  if (!img) return;
+
+  const srcAtual = img.currentSrc || img.getAttribute("src");
+  console.log("[ZOOM] 1b. src da imagem clicada:", srcAtual);
+
+  if (!srcAtual) {
+    console.warn("[ZOOM] Imagem sem src.");
+    return;
+  }
 
   e.preventDefault();
   e.stopPropagation();
   e.stopImmediatePropagation();
 
-  abrirModalImagem(img.src, img.alt);
+  window.abrirModalImagem(srcAtual, img.alt);
 }, true);
 
 
