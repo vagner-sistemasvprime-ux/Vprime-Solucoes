@@ -1865,8 +1865,6 @@ function renderizarGuiaComercialGrid(listaEmpresas, gridElement) {
     const temImagemValida = String(urlImagemBruta).trim().length > 10;
     const urlImagemFinal = temImagemValida ? String(urlImagemBruta).trim() : urlAvatarFallback;
 
-    const nomeEmpresaEscapado = String(nomeEmpresa).replace(/"/g, "&quot;");
-
     // Define visualmente se é DESTAQUE HOME (Amarelo) ou DESTAQUE CATEGORIA (Azul)
     const ehHome = ehDestaqueHome(emp);
     const bordaCard = ehHome ? 'border-2 border-amber-300 hover:border-amber-400' : 'border-2 border-sky-400 hover:border-sky-500';
@@ -1883,12 +1881,11 @@ function renderizarGuiaComercialGrid(listaEmpresas, gridElement) {
 
         <div>
           <div class="w-full h-40 rounded-xl overflow-hidden bg-slate-100 mb-3 relative flex items-center justify-center">
-  <img src="${urlImagemFinal}"
-       alt="${nomeEmpresaEscapado}"
-       data-zoom-img="true"
-       onerror="this.onerror=null; this.src='${urlAvatarFallback}';"
-       class="w-full h-full object-cover group-hover:scale-105 transition duration-300 cursor-zoom-in">
-</div>
+            <img src="${urlImagemFinal}" 
+                 alt="${nomeEmpresa}" 
+                 onerror="this.onerror=null; this.src='${urlAvatarFallback}';" 
+                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+          </div>
 
           <h3 class="font-bold text-gray-900 text-base truncate pr-16">${nomeEmpresa}</h3>
           <p class="text-xs text-sky-600 font-semibold truncate mt-0.5">${categoria}</p>
@@ -1908,16 +1905,11 @@ function renderizarGuiaComercialGrid(listaEmpresas, gridElement) {
 
   containerGuia.innerHTML = htmlGrid;
 
-  console.log("[ZOOM] Grid renderizado. Imagens com data-zoom-img:", document.querySelectorAll("#gridEmpresas img[data-zoom-img='true']").length);
-
   const contador = document.getElementById('contadorEmpresas');
   if (contador) {
     contador.innerText = `${apenasDestaques.length} destaque(s)`;
   }
 }
-
- 
-    
 // =========================================================
 // FUNÇÃO DISPARADA AO CLICAR EM "VER TODOS OS DESTAQUES"
 // =========================================================
@@ -2050,9 +2042,9 @@ function renderizarCardsNaGrid(lista, container) {
   const htmlCards = lista.map(emp => {
     const planoStr = String(emp.Plano || '').toLowerCase();
     
-    // Identificação dos tipos de destaques (atualizado para 9,90 e 19,90)
-    const ehDestaqueHome = planoStr.includes('home') || planoStr.includes('19') || planoStr.includes('promocao') || planoStr.includes('banner');
-    const ehDestaqueCategoria = planoStr.includes('categoria') || planoStr.includes('9');
+    // Identificação dos tipos de destaques
+    const ehDestaqueHome = planoStr.includes('home') || planoStr.includes('49') || planoStr.includes('promocao');
+    const ehDestaqueCategoria = planoStr.includes('categoria') || planoStr.includes('29');
     const ehDestaque = ehDestaqueHome || ehDestaqueCategoria;
 
     // Definição de estilos conforme o nível de destaque
@@ -2079,25 +2071,18 @@ function renderizarCardsNaGrid(lista, container) {
         </div>`;
     }
 
-    // OTIMIZAÇÃO DE IMAGEM: versão leve para o card e versão grande para o zoom
+    // OTIMIZAÇÃO DE IMAGEM: Tratamento e compressão do Google Drive/LH3
     let imgLogo = (emp.URL_Logo_LH3 || emp.URL_Logo || emp.Logo || emp.logo || '').trim();
-    let imgLogoZoom = imgLogo;
 
     if (imgLogo.includes('drive.google.com/file/d/')) {
       const fileId = imgLogo.split('/d/')[1].split('/')[0];
       imgLogo = `https://lh3.googleusercontent.com/d/${fileId}=w150-rw`;
-      imgLogoZoom = `https://lh3.googleusercontent.com/d/${fileId}=w1000-rw`;
-    } else if (imgLogo.includes('lh3.googleusercontent.com')) {
-      const baseUrl = imgLogo.split('=')[0];
-      imgLogo = `${baseUrl}=w150-rw`;
-      imgLogoZoom = `${baseUrl}=w1000-rw`;
+    } else if (imgLogo.includes('lh3.googleusercontent.com') && !imgLogo.includes('=w150')) {
+      imgLogo = imgLogo.split('=')[0] + '=w150-rw';
     } else if (!imgLogo) {
       const nomeAvatar = encodeURIComponent(emp.Nome_Negocio || 'Akitamoios');
       imgLogo = `https://ui-avatars.com/api/?name=${nomeAvatar}&background=0284c7&color=ffffff&size=150&font-size=0.33`;
-      imgLogoZoom = `https://ui-avatars.com/api/?name=${nomeAvatar}&background=0284c7&color=ffffff&size=600&font-size=0.33`;
     }
-
-    const nomeEmpresaEscapado = String(emp.Nome_Negocio || 'Comércio').replace(/"/g, '&quot;');
 
     const numWhatsLimpo = String(emp.WhatsApp || '').replace(/\D/g, '');
     let whatsFormatado = emp.WhatsApp || 'Não informado';
@@ -2118,14 +2103,12 @@ function renderizarCardsNaGrid(lista, container) {
         
         <div class="${ehDestaque ? 'pt-1' : ''}">
           <div class="flex items-center gap-4 mb-4">
-           <img src="${imgLogo}"
-     alt="${nomeEmpresaEscapado}"
-     data-zoom-img="true"
-     loading="lazy"
-     decoding="async"
-     onerror="this.onerror=null; this.src='${urlAvatarPadrao}';"
-     class="w-16 h-16 rounded-xl object-cover border border-gray-100 shadow-sm flex-shrink-0 cursor-zoom-in hover:opacity-90 transition">
-                 class="w-16 h-16 rounded-xl object-cover border border-gray-100 shadow-sm flex-shrink-0 cursor-zoom-in hover:opacity-90 transition">
+            <img src="${imgLogo}" 
+                 alt="${emp.Nome_Negocio || 'Comércio'}" 
+                 loading="lazy" 
+                 decoding="async" 
+                 onerror="this.onerror=null; this.src='${urlAvatarPadrao}';" 
+                 class="w-16 h-16 rounded-xl object-cover border border-gray-100 shadow-sm flex-shrink-0">
             <div>
               <h3 class="font-bold text-gray-900 text-lg leading-snug">${emp.Nome_Negocio || 'Sem nome'}</h3>
               <span class="inline-block bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded-md mt-1 font-medium">${emp.Categoria || 'Geral'}</span>
@@ -5759,114 +5742,7 @@ function registrarCliqueVaga(idVaga) {
   });
 }
 
-
-
-(function configurarLightboxGuia() {
-  function getElementosModal() {
-    return {
-      modal: document.getElementById("modalImagem"),
-      imgExpandida: document.getElementById("imgExpandida"),
-      btnFechar: document.getElementById("btnFecharModalImagem")
-    };
-  }
-
-  window.fecharModalImagem = function fecharModalImagem() {
-    const { modal, imgExpandida } = getElementosModal();
-    if (imgExpandida) {
-      imgExpandida.onerror = null;
-      imgExpandida.removeAttribute("src");
-    }
-    if (modal) {
-      modal.classList.add("hidden");
-    }
-    document.body.classList.remove("overflow-hidden");
-  };
-
- window.abrirModalImagem = function abrirModalImagem(srcPrincipal, altTexto, srcFallback) {
-  const modal = document.getElementById("modalImagem");
-  const imgExpandida = document.getElementById("imgExpandida");
-  if (!modal || !imgExpandida) return;
-
-  const titulo = altTexto || "Imagem ampliada";
-  const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(titulo)}&background=0284c7&color=ffffff&size=512`;
-  const primeiraTentativa = srcPrincipal || srcFallback || avatarUrl;
-  const segundaTentativa = (srcFallback && srcFallback !== primeiraTentativa) ? srcFallback : avatarUrl;
-
-  imgExpandida.alt = titulo;
-  imgExpandida.onerror = function onErrorImgExpandida() {
-    console.warn("[ZOOM] Falhou ao carregar no modal:", imgExpandida.src);
-    if (imgExpandida.src !== segundaTentativa && segundaTentativa) {
-      imgExpandida.src = segundaTentativa;
-    } else if (imgExpandida.src !== avatarUrl) {
-      imgExpandida.onerror = null;
-      imgExpandida.src = avatarUrl;
-    } else {
-      imgExpandida.onerror = null;
-    }
-  };
-
-  imgExpandida.src = primeiraTentativa;
-  modal.classList.remove("hidden");
-  document.body.classList.add("overflow-hidden");
-};
-  // Clique em qualquer imagem dentro de #gridEmpresas (fase de captura para vencer o onclick do card)
- document.addEventListener("click", function onClickGridImagem(e) {
-  const img = e.target.closest("#gridEmpresas img");
-  if (!img) return;
-
-  e.preventDefault();
-  e.stopPropagation();
-  e.stopImmediatePropagation();
-
-  const titulo = img.alt || "Imagem ampliada";
-  const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(titulo)}&background=0284c7&color=ffffff&size=512`;
-
-  // Se a imagem do card não carregou (naturalWidth === 0), já abre o avatar sem quebrar
-  const imagemValidaNoCard = img.complete && img.naturalWidth > 0;
-  const srcCard = imagemValidaNoCard ? (img.currentSrc || img.getAttribute("src")) : avatarUrl;
-  const srcZoom = imagemValidaNoCard ? (img.dataset.fullSrc || srcCard) : avatarUrl;
-
-  window.abrirModalImagem(srcZoom, titulo, srcCard);
-}, true);
-
-  // Fechar ao clicar no botão X ou no fundo escuro fora da imagem
-  document.addEventListener("click", function onClickFecharModal(e) {
-    const { modal, imgExpandida, btnFechar } = getElementosModal();
-    if (!modal || modal.classList.contains("hidden")) return;
-
-    if (btnFechar && (e.target === btnFechar || e.target.closest("#btnFecharModalImagem"))) {
-      e.preventDefault();
-      e.stopPropagation();
-      window.fecharModalImagem();
-      return;
-    }
-
-    if (e.target === modal && e.target !== imgExpandida) {
-      e.preventDefault();
-      e.stopPropagation();
-      window.fecharModalImagem();
-    }
-  });
-
-  // Fechar com a tecla ESC
-  document.addEventListener("keydown", function onKeyDownModal(e) {
-    if (e.key === "Escape") {
-      const { modal } = getElementosModal();
-      if (modal && !modal.classList.contains("hidden")) {
-        window.fecharModalImagem();
-      }
-    }
-  });
-})();
-
 </script>
 
-  <div id="modalImagem" class="hidden fixed inset-0 z-[999] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="fecharModalImagem()">
-  <button type="button" onclick="fecharModalImagem()" class="absolute top-4 right-4 text-white bg-white/10 hover:bg-white/25 rounded-full w-10 h-10 flex items-center justify-center text-xl transition cursor-pointer" aria-label="Fechar imagem">
-    <i class="fa-solid fa-xmark"></i>
-  </button>
-
-  <img id="imgExpandida" src="" alt="Imagem ampliada" class="max-w-full max-h-[85vh] rounded-xl shadow-2xl object-contain" onclick="event.stopPropagation()">
-</div>
 </body>
 </html>
