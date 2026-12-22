@@ -1914,17 +1914,7 @@ function renderizarGuiaComercialGrid(listaEmpresas, gridElement) {
   }
 }
 
-    document.addEventListener("click", (e) => {
-  const img = e.target.closest("#gridEmpresas img[data-zoom-img='true']");
-  if (!img || !img.src) return;
-
-  e.preventDefault();
-  e.stopPropagation();
-  e.stopImmediatePropagation();
-
-  abrirModalImagem(img.src, img.alt);
-}, true);
-
+ 
     
 // =========================================================
 // FUNÇÃO DISPARADA AO CLICAR EM "VER TODOS OS DESTAQUES"
@@ -5757,6 +5747,20 @@ function registrarCliqueVaga(idVaga) {
     // Falha silenciosa para não interromper a experiência do usuário
   });
 }
+
+
+
+     document.addEventListener("click", (e) => {
+  const img = e.target.closest("#gridEmpresas img[data-zoom-img='true']");
+  if (!img || !img.src) return;
+
+  e.preventDefault();
+  e.stopPropagation();
+  e.stopImmediatePropagation();
+
+  abrirModalImagem(img.src, img.alt);
+}, true);
+
 
 </script>
 
