@@ -2050,9 +2050,9 @@ function renderizarCardsNaGrid(lista, container) {
   const htmlCards = lista.map(emp => {
     const planoStr = String(emp.Plano || '').toLowerCase();
     
-    // Identificação dos tipos de destaques
-    const ehDestaqueHome = planoStr.includes('home') || planoStr.includes('49') || planoStr.includes('promocao');
-    const ehDestaqueCategoria = planoStr.includes('categoria') || planoStr.includes('29');
+    // Identificação dos tipos de destaques (atualizado para 9,90 e 19,90)
+    const ehDestaqueHome = planoStr.includes('home') || planoStr.includes('19') || planoStr.includes('promocao') || planoStr.includes('banner');
+    const ehDestaqueCategoria = planoStr.includes('categoria') || planoStr.includes('9');
     const ehDestaque = ehDestaqueHome || ehDestaqueCategoria;
 
     // Definição de estilos conforme o nível de destaque
@@ -2079,18 +2079,25 @@ function renderizarCardsNaGrid(lista, container) {
         </div>`;
     }
 
-    // OTIMIZAÇÃO DE IMAGEM: Tratamento e compressão do Google Drive/LH3
+    // OTIMIZAÇÃO DE IMAGEM: versão leve para o card e versão grande para o zoom
     let imgLogo = (emp.URL_Logo_LH3 || emp.URL_Logo || emp.Logo || emp.logo || '').trim();
+    let imgLogoZoom = imgLogo;
 
     if (imgLogo.includes('drive.google.com/file/d/')) {
       const fileId = imgLogo.split('/d/')[1].split('/')[0];
       imgLogo = `https://lh3.googleusercontent.com/d/${fileId}=w150-rw`;
-    } else if (imgLogo.includes('lh3.googleusercontent.com') && !imgLogo.includes('=w150')) {
-      imgLogo = imgLogo.split('=')[0] + '=w150-rw';
+      imgLogoZoom = `https://lh3.googleusercontent.com/d/${fileId}=w1000-rw`;
+    } else if (imgLogo.includes('lh3.googleusercontent.com')) {
+      const baseUrl = imgLogo.split('=')[0];
+      imgLogo = `${baseUrl}=w150-rw`;
+      imgLogoZoom = `${baseUrl}=w1000-rw`;
     } else if (!imgLogo) {
       const nomeAvatar = encodeURIComponent(emp.Nome_Negocio || 'Akitamoios');
       imgLogo = `https://ui-avatars.com/api/?name=${nomeAvatar}&background=0284c7&color=ffffff&size=150&font-size=0.33`;
+      imgLogoZoom = `https://ui-avatars.com/api/?name=${nomeAvatar}&background=0284c7&color=ffffff&size=600&font-size=0.33`;
     }
+
+    const nomeEmpresaEscapado = String(emp.Nome_Negocio || 'Comércio').replace(/"/g, '&quot;');
 
     const numWhatsLimpo = String(emp.WhatsApp || '').replace(/\D/g, '');
     let whatsFormatado = emp.WhatsApp || 'Não informado';
@@ -2111,12 +2118,14 @@ function renderizarCardsNaGrid(lista, container) {
         
         <div class="${ehDestaque ? 'pt-1' : ''}">
           <div class="flex items-center gap-4 mb-4">
-            <img src="${imgLogo}" 
-                 alt="${emp.Nome_Negocio || 'Comércio'}" 
-                 loading="lazy" 
-                 decoding="async" 
-                 onerror="this.onerror=null; this.src='${urlAvatarPadrao}';" 
-                 class="w-16 h-16 rounded-xl object-cover border border-gray-100 shadow-sm flex-shrink-0">
+           <img src="${imgLogo}"
+                 data-full-src="${imgLogoZoom}"
+                 data-zoom-img="true"
+                 alt="${nomeEmpresaEscapado}"
+                 loading="lazy"
+                 decoding="async"
+                 onerror="this.onerror=null; this.src='${urlAvatarPadrao}'; this.dataset.fullSrc='${urlAvatarPadrao}';"
+                 class="w-16 h-16 rounded-xl object-cover border border-gray-100 shadow-sm flex-shrink-0 cursor-zoom-in hover:opacity-90 transition">
             <div>
               <h3 class="font-bold text-gray-900 text-lg leading-snug">${emp.Nome_Negocio || 'Sem nome'}</h3>
               <span class="inline-block bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded-md mt-1 font-medium">${emp.Categoria || 'Geral'}</span>
@@ -5778,27 +5787,11 @@ function registrarCliqueVaga(idVaga) {
 };
 
 document.addEventListener("click", (e) => {
-  const caminho = e.composedPath ? e.composedPath() : [];
   const img = e.target.closest("#gridEmpresas img[data-zoom-img='true']");
-
-  if (e.target.closest("#gridEmpresas")) {
-    console.log("[ZOOM] 1. Clique dentro de #gridEmpresas:", {
-      alvoExato: e.target.tagName,
-      classesAlvo: e.target.className,
-      achouImgZoom: Boolean(img),
-      ordemCaminho: caminho.slice(0, 5).map(el => el.tagName || el.nodeName)
-    });
-  }
-
   if (!img) return;
 
-  const srcAtual = img.currentSrc || img.getAttribute("src");
-  console.log("[ZOOM] 1b. src da imagem clicada:", srcAtual);
-
-  if (!srcAtual) {
-    console.warn("[ZOOM] Imagem sem src.");
-    return;
-  }
+  const srcAtual = img.dataset.fullSrc || img.currentSrc || img.getAttribute("src");
+  if (!srcAtual) return;
 
   e.preventDefault();
   e.stopPropagation();
@@ -5806,7 +5799,6 @@ document.addEventListener("click", (e) => {
 
   window.abrirModalImagem(srcAtual, img.alt);
 }, true);
-
 
 </script>
 
