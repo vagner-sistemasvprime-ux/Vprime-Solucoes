@@ -2678,6 +2678,63 @@ async function excluirAnuncioCliente() {
     });
   }
 
+  const CHAVE_PUBLICA_VAPID = "BA1PE2E-5BqO8QEgVCuXsFjf13QV5_QfmkkDmJ9PlEhclKVT3WngUQstohSdraBD9acTs95mrT0r6BukTFfcFjI
+";
+const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbw3okYlTJNMu7z7qvlKRWSIhfupRA62d0_gbm7ATObL068qZzKUDU_EXrT5E-hMBEeI/exec";
+
+function urlBase64ParaUint8Array(base64String) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
+}
+
+async function ativarNotificacoesPWA() {
+  try {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+      alert("Este navegador não suporta notificações push.");
+      return;
+    }
+
+    const permissao = await Notification.requestPermission();
+    if (permissao !== "granted") {
+      alert("Permissão de notificação não concedida.");
+      return;
+    }
+
+    // Garante que há um Service Worker ativo antes de acessar pushManager
+    await navigator.serviceWorker.register("./sw.js");
+    const registration = await navigator.serviceWorker.ready;
+
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ParaUint8Array(CHAVE_PUBLICA_VAPID)
+      });
+    }
+
+    const resposta = await fetch(URL_APPS_SCRIPT, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        acao: "salvarPush",
+        subscription: subscription.toJSON()
+      })
+    });
+
+    const dados = await resposta.json();
+    if (!dados || dados.sucesso === false) {
+      throw new Error(dados?.erro || "Erro ao salvar inscrição na planilha.");
+    }
+
+    alert("Notificações ativadas com sucesso!");
+  } catch (erro) {
+    console.error("Erro ao ativar notificações:", erro);
+    alert("Não foi possível ativar as notificações agora.");
+  }
+}
+
 
 // ==========================================
 // FUNÇÕES DE SORTEIOS E INSCRIÇÃO (ATUALIZADO)
