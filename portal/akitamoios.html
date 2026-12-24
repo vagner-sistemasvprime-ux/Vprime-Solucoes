@@ -2678,63 +2678,6 @@ async function excluirAnuncioCliente() {
     });
   }
 
-  const CHAVE_PUBLICA_VAPID = "BA1PE2E-5BqO8QEgVCuXsFjf13QV5_QfmkkDmJ9PlEhclKVT3WngUQstohSdraBD9acTs95mrT0r6BukTFfcFjI
-";
-const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbw3okYlTJNMu7z7qvlKRWSIhfupRA62d0_gbm7ATObL068qZzKUDU_EXrT5E-hMBEeI/exec";
-
-function urlBase64ParaUint8Array(base64String) {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = window.atob(base64);
-  return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
-}
-
-async function ativarNotificacoesPWA() {
-  try {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-      alert("Este navegador não suporta notificações push.");
-      return;
-    }
-
-    const permissao = await Notification.requestPermission();
-    if (permissao !== "granted") {
-      alert("Permissão de notificação não concedida.");
-      return;
-    }
-
-    // Garante que há um Service Worker ativo antes de acessar pushManager
-    await navigator.serviceWorker.register("./sw.js");
-    const registration = await navigator.serviceWorker.ready;
-
-    let subscription = await registration.pushManager.getSubscription();
-    if (!subscription) {
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ParaUint8Array(CHAVE_PUBLICA_VAPID)
-      });
-    }
-
-    const resposta = await fetch(URL_APPS_SCRIPT, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        acao: "salvarPush",
-        subscription: subscription.toJSON()
-      })
-    });
-
-    const dados = await resposta.json();
-    if (!dados || dados.sucesso === false) {
-      throw new Error(dados?.erro || "Erro ao salvar inscrição na planilha.");
-    }
-
-    alert("Notificações ativadas com sucesso!");
-  } catch (erro) {
-    console.error("Erro ao ativar notificações:", erro);
-    alert("Não foi possível ativar as notificações agora.");
-  }
-}
-
 
 // ==========================================
 // FUNÇÕES DE SORTEIOS E INSCRIÇÃO (ATUALIZADO)
@@ -3849,9 +3792,8 @@ function renderizarEventos(listaEventos, containerId = "gridEventos") {
       ? formatarDataHoraBR(evento.dataHorario) 
       : (evento.dataHorario || "A definir");
 
- // 1. OTIMIZAÇÃO DA IMAGEM: Trata Google Drive/LH3 e aplica compressão de dimensão
+    // 1. OTIMIZAÇÃO DA IMAGEM: Trata Google Drive/LH3 e aplica compressão de dimensão
     let foto = evento.foto && evento.foto.trim() !== "" ? evento.foto.trim() : defaultImage;
-    const fotoOriginal = foto;
     
     if (foto.includes('drive.google.com/file/d/')) {
       const fileId = foto.split('/d/')[1].split('/')[0];
@@ -3886,11 +3828,10 @@ function renderizarEventos(listaEventos, containerId = "gridEventos") {
     card.className = "bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition duration-300 flex flex-col overflow-hidden group";
     card.id = `card-${evento.id}`;
 
-   // 2. OTIMIZAÇÃO DO HTML: Adicionadas as propriedades loading="lazy" e decoding="async" na tag <img>
+    // 2. OTIMIZAÇÃO DO HTML: Adicionadas as propriedades loading="lazy" e decoding="async" na tag <img>
     card.innerHTML = `
       <!-- Capa / Imagem do Evento Ampliável -->
-      <div class="relative h-44 w-full bg-gray-100 overflow-hidden cursor-pointer group/img"
-           onclick="expandirImagem('${fotoOriginal.replace(/'/g, "\\'")}', '${(evento.nome || 'Evento').replace(/'/g, "\\'")}', '${defaultImage}')">
+      <div class="relative h-44 w-full bg-gray-100 overflow-hidden cursor-pointer group/img" onclick="expandirImagem('${foto}')">
         <img src="${foto}" 
              alt="${evento.nome}" 
              loading="lazy" 
@@ -4072,9 +4013,8 @@ function renderizarEventosHome(listaEventos) {
       ? formatarDataHoraBR(evento.dataHorario) 
       : (evento.dataHorario || "A definir");
 
-  // 1. OTIMIZAÇÃO DE IMAGEM: Trata Google LH3 / Drive e aplica compressão
+    // 1. OTIMIZAÇÃO DE IMAGEM: Trata Google LH3 / Drive e aplica compressão
     let foto = evento.foto && evento.foto.trim() !== "" ? evento.foto.trim() : defaultImage;
-    const fotoOriginal = foto;
 
     if (foto.includes('drive.google.com/file/d/')) {
       const fileId = foto.split('/d/')[1].split('/')[0];
@@ -4111,8 +4051,7 @@ function renderizarEventosHome(listaEventos) {
     // 2. OTIMIZAÇÃO HTML: Adicionado loading="lazy" e decoding="async"
     card.innerHTML = `
       <!-- Capa / Imagem do Evento Ampliável -->
-      <div class="relative h-44 w-full bg-gray-100 overflow-hidden cursor-pointer group/img"
-           onclick="expandirImagem('${fotoOriginal.replace(/'/g, "\\'")}', '${(evento.nome || 'Evento').replace(/'/g, "\\'")}', '${defaultImage}')">
+      <div class="relative h-44 w-full bg-gray-100 overflow-hidden cursor-pointer group/img" onclick="expandirImagem('${foto}')">
         <img src="${foto}" 
              alt="${evento.nome}" 
              loading="lazy" 
@@ -4711,7 +4650,6 @@ function renderizarAchados(dadosOpcionais) {
     let foto = (item.URL_Foto_LH3 && String(item.URL_Foto_LH3).trim().length > 10)
       ? String(item.URL_Foto_LH3).trim()
       : imgPadrao;
-    const fotoOriginal = foto;
 
     if (foto.includes('drive.google.com/file/d/')) {
       const fileId = foto.split('/d/')[1].split('/')[0];
@@ -4733,18 +4671,18 @@ function renderizarAchados(dadosOpcionais) {
         </button>
 
         <div>
-         <div class="relative h-44 w-full bg-gray-100 overflow-hidden group/img">
+          <div class="relative h-44 w-full bg-gray-100 overflow-hidden group/img">
             <!-- 2. OTIMIZAÇÃO COM LAZY LOADING E ASYNC DECODING -->
             <img src="${foto}" 
                  alt="${item.Item || 'Item'}" 
                  loading="lazy" 
                  decoding="async" 
-                 onclick="abrirImagemExpandida('${fotoOriginal.replace(/'/g, "\\'")}', '${(item.Item || 'Achado e Perdido').replace(/'/g, "\\'")}', '${imgPadrao}')"
+                 onclick="abrirImagemExpandida('${foto}', '${(item.Item || 'Achado e Perdido').replace(/'/g, "\\'")}')"
                  class="w-full h-full object-cover group-hover/img:scale-105 transition duration-300 cursor-pointer"
                  title="Clique para ampliar a imagem"
                  onerror="this.onerror=null; this.src='${imgPadrao}';">
             
-            <div onclick="abrirImagemExpandida('${fotoOriginal.replace(/'/g, "\\'")}', '${(item.Item || 'Achado e Perdido').replace(/'/g, "\\'")}', '${imgPadrao}')" 
+            <div onclick="abrirImagemExpandida('${foto}', '${(item.Item || 'Achado e Perdido').replace(/'/g, "\\'")}')" 
                  class="absolute inset-0 bg-black/20 opacity-0 group-hover/img:opacity-100 transition flex items-center justify-center cursor-pointer pointer-events-auto">
               <span class="bg-black/60 text-white p-2 rounded-full text-xs">
                 <i class="fa-solid fa-magnifying-glass-plus"></i>
@@ -5089,7 +5027,6 @@ function renderizarAchadosHome(dadosOpcionais) {
     let foto = (item.URL_Foto_LH3 && String(item.URL_Foto_LH3).trim().length > 10)
       ? String(item.URL_Foto_LH3).trim()
       : imgPadrao;
-    const fotoOriginal = foto;
 
     if (foto.includes('drive.google.com/file/d/')) {
       const fileId = foto.split('/d/')[1].split('/')[0];
@@ -5104,8 +5041,7 @@ function renderizarAchadosHome(dadosOpcionais) {
     return `
       <div class="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between">
         <div>
-         <div class="relative h-36 w-full bg-gray-100 overflow-hidden cursor-pointer"
-               onclick="abrirImagemExpandida('${fotoOriginal.replace(/'/g, "\\'")}', '${(item.Item || 'Achado e Perdido').replace(/'/g, "\\'")}', '${imgPadrao}')">
+          <div class="relative h-36 w-full bg-gray-100 overflow-hidden">
             <!-- 2. OTIMIZAÇÃO HTML: loading="lazy" e decoding="async" -->
             <img src="${foto}" 
                  alt="${item.Item || 'Item'}" 
@@ -5265,10 +5201,9 @@ function renderizarSorteios(listaOpcional) {
 
   // 5. Injeta Apenas Cards Ativos
   container.innerHTML = filtrados.map((item, index) => {
-   // 1. OTIMIZAÇÃO DA IMAGEM: Tratamento e compressão Google LH3 / Drive
+    // 1. OTIMIZAÇÃO DE IMAGEM: Tratamento e compressão Google LH3 / Drive
     let foto = (item.URL_Foto_LH3 || item.URL_Foto || item.Foto || item.foto || '').trim() || imgPadrao;
-    const fotoOriginal = foto;
-
+    
     if (foto.includes('drive.google.com/file/d/')) {
       const fileId = foto.split('/d/')[1].split('/')[0];
       foto = `https://lh3.googleusercontent.com/d/${fileId}=w500-rw`;
@@ -5305,9 +5240,8 @@ function renderizarSorteios(listaOpcional) {
     return `
       <div class="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between group">
         <div>
-         <!-- Imagem e Tag -->
-          <div class="relative h-44 w-full bg-gray-100 overflow-hidden cursor-pointer"
-               onclick="abrirModalImagem('${fotoOriginal.replace(/'/g, "\\'")}', '${titulo.replace(/'/g, "\\'")}', '${imgPadrao}')">
+          <!-- Imagem e Tag -->
+          <div class="relative h-44 w-full bg-gray-100 overflow-hidden">
             <!-- 2. OTIMIZAÇÃO HTML: loading="lazy" e decoding="async" -->
             <img src="${foto}" 
                  alt="${titulo}" 
@@ -5726,9 +5660,8 @@ function renderizarHomeSorteios() {
 
   // 5. Renderiza os cards
   container.innerHTML = ultimosTresAtivos.map((item, index) => {
-    // 1. OTIMIZAÇÃO DA IMAGEM: Tratamento e compressão Google LH3 / Drive
+    // 1. OTIMIZAÇÃO DE IMAGEM: Tratamento e compressão Google LH3 / Drive
     let foto = (item.URL_Foto_LH3 || item.URL_Foto || item.Foto || item.foto || '').trim() || imgPadrao;
-    const fotoOriginal = foto;
 
     if (foto.includes('drive.google.com/file/d/')) {
       const fileId = foto.split('/d/')[1].split('/')[0];
@@ -5767,8 +5700,7 @@ function renderizarHomeSorteios() {
       <div class="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between group">
         <div>
           <!-- Imagem e Tag -->
-          <div class="relative h-44 w-full bg-gray-100 overflow-hidden cursor-pointer"
-               onclick="abrirModalImagem('${fotoOriginal.replace(/'/g, "\\'")}', '${titulo.replace(/'/g, "\\'")}', '${imgPadrao}')">
+          <div class="relative h-40 w-full bg-gray-100 overflow-hidden">
             <!-- 2. OTIMIZAÇÃO HTML: loading="lazy" e decoding="async" -->
             <img src="${foto}" 
                  alt="${titulo}" 
