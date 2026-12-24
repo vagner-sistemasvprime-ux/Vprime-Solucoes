@@ -1425,6 +1425,37 @@
   </div>
 </div>
 
+<!-- MODAL DE ATIVAR NOTIFICAÇÃO -->
+<div id="modalConvitePush" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+  <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl text-center">
+    <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-purple-100 text-purple-600">
+      <i class="fa-solid fa-bell text-xl"></i>
+    </div>
+
+    <h3 class="text-lg font-bold text-gray-900">Ativar notificações?</h3>
+    <p class="mt-2 text-sm text-gray-600">
+      Receba avisos de novidades, sorteios e vagas do Aki Tamoios direto no seu aparelho.
+    </p>
+
+    <div class="mt-5 flex gap-3">
+      <button
+        type="button"
+        onclick="dispensarModalPush()"
+        class="flex-1 rounded-xl bg-gray-100 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-200 transition"
+      >
+        Agora não
+      </button>
+      <button
+        type="button"
+        onclick="aceitarModalPush()"
+        class="flex-1 rounded-xl bg-purple-600 py-2.5 text-sm font-bold text-white hover:bg-purple-700 transition"
+      >
+        Ativar
+      </button>
+    </div>
+  </div>
+</div>
+  
 <!-- MODAL DE EXPANSÃO DE IMAGEM -->
 <div id="modalImagemEvento" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm hidden flex items-center justify-center p-4 transition-opacity duration-300">
   <button type="button" onclick="fecharModalImagem()" aria-label="Fechar imagem"
@@ -5934,6 +5965,46 @@ async function alternarNotificacoesPush() {
     alert("Não foi possível alterar as notificações agora.");
   }
 }
+
+
+  async function verificarEConvidarPush() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    return;
+  }
+
+  // Só mostra se o usuário ainda não permitiu nem bloqueou
+  if (Notification.permission !== "default") return;
+
+  // Não mostra novamente se ele já clicou em "Agora não"
+  if (localStorage.getItem("push_convite_dispensado") === "1") return;
+
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  if (sub) return;
+
+  const modal = document.getElementById("modalConvitePush");
+  if (modal) modal.classList.remove("hidden");
+}
+
+function dispensarModalPush() {
+  localStorage.setItem("push_convite_dispensado", "1");
+  const modal = document.getElementById("modalConvitePush");
+  if (modal) modal.classList.add("hidden");
+}
+
+async function aceitarModalPush() {
+  const modal = document.getElementById("modalConvitePush");
+  if (modal) modal.classList.add("hidden");
+
+  await ativarNotificacoesPush();
+  await atualizarVisualBotaoPush();
+}
+
+window.addEventListener("load", () => {
+  setTimeout(verificarEConvidarPush, 2500);
+});
+
+  
 // Atualiza o texto do botão assim que a página carrega
 window.addEventListener("load", atualizarVisualBotaoPush);
 </script>
