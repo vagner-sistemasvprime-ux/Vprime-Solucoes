@@ -5810,6 +5810,79 @@ function registrarCliqueVaga(idVaga) {
   });
 }
 
+
+(() => {
+  const CHAVE_PUBLICA_VAPID = "BA1PE2E-5BqO8QEgVCuXsFjf13QV5_QfmkkDmJ9PlEhclKVT3WngUQstohSdraBD9acTs95mrT0r6BukTFfcFjI
+";
+  const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbw3okYlTJNMu7z7qvlKRWSIhfupRA62d0_gbm7ATObL068qZzKUDU_EXrT5E-hMBEeI/exec";
+
+  function converterChaveVapid(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+
+    for (let i = 0; i < rawData.length; i++) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  }
+
+  async function ativarNotificacoesPush() {
+    try {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+        alert("Seu navegador não suporta notificações push.");
+        return;
+      }
+
+      if (!CHAVE_PUBLICA_VAPID || CHAVE_PUBLICA_VAPID.includes("SUA_CHAVE_PUBLICA_VAPID")) {
+        alert("Configure a CHAVE_PUBLICA_VAPID no código antes de testar.");
+        return;
+      }
+
+      const permissao = await Notification.requestPermission();
+      if (permissao !== "granted") {
+        alert("Você precisa permitir as notificações para ativar.");
+        return;
+      }
+
+      const registro = await navigator.serviceWorker.ready;
+      let subscription = await registro.pushManager.getSubscription();
+
+      if (!subscription) {
+        subscription = await registro.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: converterChaveVapid(CHAVE_PUBLICA_VAPID)
+        });
+      }
+
+      const resposta = await fetch(URL_APPS_SCRIPT, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          acao: "salvarPush",
+          subscription: subscription.toJSON()
+        })
+      });
+
+      const resultado = await resposta.json();
+      if (!resultado || resultado.sucesso === false || resultado.ok === false) {
+        throw new Error(resultado?.erro || "Falha ao salvar na planilha.");
+      }
+
+      alert("Notificações ativadas com sucesso!");
+    } catch (erro) {
+      console.error("Erro ao ativar notificações push:", erro);
+      alert("Erro ao ativar notificações: " + (erro.message || erro));
+    }
+  }
+
+  // Expõe globalmente caso o botão use onclick="ativarNotificacoesPush()"
+  window.ativarNotificacoesPush = ativarNotificacoesPush;
+})();
+  
+
+  
 </script>
 
 </body>
