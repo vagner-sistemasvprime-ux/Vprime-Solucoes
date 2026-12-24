@@ -135,6 +135,12 @@
       <i class="fa-brands fa-whatsapp text-lg text-emerald-600"></i> Compartilhar no Whats
     </button>
 
+    <!-- 🔔 BOTÃO ATIVAR NOTIFICAÇÕES NO MENU LATERAL -->
+    <button id="btnPush" type="button" onclick="alternarMenuLateral(); alternarNotificacoesPush();" class="w-full flex items-center gap-3 p-2.5 bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold rounded-xl transition">
+  <i id="iconePush" class="fa-solid fa-bell text-lg text-purple-600"></i>
+  <span id="textoPush">Ativar Notificações</span>
+</button>
+
     <button type="button" onclick="alternarMenuLateral(); abrirModalCadastro('Gratuito');" class="w-full flex items-center justify-center gap-2 p-2.5 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-xl transition mt-2">
       <i class="fa-solid fa-plus text-oceano"></i> Cadastrar Grátis
     </button>
@@ -5869,6 +5875,67 @@ async function ativarNotificacoesPush() {
   }
 }
 
+  async function atualizarVisualBotaoPush() {
+  const btn = document.getElementById("btnPush");
+  const icone = document.getElementById("iconePush");
+  const texto = document.getElementById("textoPush");
+  if (!btn || !icone || !texto || !("serviceWorker" in navigator) || !("PushManager" in window)) return;
+
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+
+  if (sub) {
+    texto.textContent = "Desativar Notificações";
+    icone.className = "fa-solid fa-bell-slash text-lg text-gray-500";
+    btn.className = "w-full flex items-center gap-3 p-2.5 bg-gray-100 text-gray-700 hover:bg-gray-200 font-bold rounded-xl transition";
+  } else {
+    texto.textContent = "Ativar Notificações";
+    icone.className = "fa-solid fa-bell text-lg text-purple-600";
+    btn.className = "w-full flex items-center gap-3 p-2.5 bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold rounded-xl transition";
+  }
+}
+
+async function alternarNotificacoesPush() {
+  try {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      alert("Seu navegador não suporta notificações push.");
+      return;
+    }
+
+    const reg = await navigator.serviceWorker.ready;
+    const subAtual = await reg.pushManager.getSubscription();
+
+    if (subAtual) {
+      const endpointAtual = subAtual.endpoint;
+      await subAtual.unsubscribe();
+
+      const resp = await fetch(URL_APPS_SCRIPT, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          acao: "removerPush",
+          endpoint: endpointAtual
+        })
+      });
+
+      const dados = await resp.json();
+      if (!dados || dados.sucesso === false) {
+        console.warn("Desinscrito no navegador, mas houve aviso na planilha:", dados?.erro);
+      }
+
+      alert("Notificações desativadas neste dispositivo.");
+    } else {
+      await ativarNotificacoesPush();
+    }
+
+    await atualizarVisualBotaoPush();
+  } catch (erro) {
+    console.error("Erro ao alternar notificações:", erro);
+    alert("Não foi possível alterar as notificações agora.");
+  }
+}
+// Atualiza o texto do botão assim que a página carrega
+window.addEventListener("load", atualizarVisualBotaoPush);
 </script>
 
 </body>
