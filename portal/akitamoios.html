@@ -6147,9 +6147,19 @@ function verificarParametrosDaUrl() {
 
       const grid = document.getElementById("gridEmpresas");
       if (grid) {
+        // Espera 300ms para o navegador desenhar o card e então rola até ele
         setTimeout(() => {
-          grid.scrollIntoView({ behavior: "smooth", block: "start" });
-        }, 200);
+          grid.scrollIntoView({ behavior: "smooth", block: "center" });
+
+          // Opcional: dá um destaque rápido no card encontrado
+          const card = grid.firstElementChild;
+          if (card) {
+            card.classList.add("ring-4", "ring-amber-400");
+            setTimeout(() => {
+              card.classList.remove("ring-4", "ring-amber-400");
+            }, 3000);
+          }
+        }, 300);
       }
       deepLinkProcessado = true;
     }
