@@ -6012,6 +6012,138 @@ window.addEventListener("load", () => {
   
 // Atualiza o texto do botão assim que a página carrega
 window.addEventListener("load", atualizarVisualBotaoPush);
+
+
+
+
+let deepLinkProcessado = false;
+
+function verificarParametrosDaUrl() {
+  if (deepLinkProcessado) return;
+
+  const params = new URLSearchParams(window.location.search);
+  const aba = (params.get("aba") || "").trim().toLowerCase();
+  const filtro = (params.get("filtro") || "").trim().toLowerCase();
+  const categoria = params.get("categoria");
+  const anunciante = params.get("anunciante");
+  const busca = params.get("busca");
+
+  if (!aba && !categoria && !anunciante && !busca) {
+    deepLinkProcessado = true;
+    return;
+  }
+
+  // 1) ?aba=sorteios
+  if (aba === "sorteios" || aba === "sorteio") {
+    const secaoSorteios = document.getElementById("secaoSorteios");
+    if (secaoSorteios) secaoSorteios.classList.remove("hidden");
+    if (typeof carregarSorteiosPublico === "function") carregarSorteiosPublico();
+
+    setTimeout(() => {
+      if (secaoSorteios) secaoSorteios.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 300);
+
+    deepLinkProcessado = true;
+    return;
+  }
+
+  // 2) ?aba=vagas (ou ?aba=empregos)
+  if (aba === "vagas" || aba === "vaga" || aba === "empregos" || aba === "emprego") {
+    if (typeof renderizarVagas === "function") renderizarVagas(listaVagasGlobal);
+
+    const alvoVagas = document.getElementById("gridEmpregos");
+    setTimeout(() => {
+      if (alvoVagas) alvoVagas.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 300);
+
+    deepLinkProcessado = true;
+    return;
+  }
+
+  // 3) ?aba=eventos
+  if (aba === "eventos" || aba === "evento") {
+    if (typeof renderizarEventos === "function") {
+      renderizarEventos(listaEventosGlobal, "gridEventos");
+    }
+
+    const alvoEventos = document.getElementById("gridEventos");
+    setTimeout(() => {
+      if (alvoEventos) alvoEventos.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 300);
+
+    deepLinkProcessado = true;
+    return;
+  }
+
+  // 4) ?aba=achados (opcional: &filtro=perdido ou &filtro=encontrado)
+  if (aba === "achados" || aba === "achado" || aba === "perdidos") {
+    if (filtro === "perdido" || filtro === "encontrado" || filtro === "todos") {
+      if (typeof filtrarAchados === "function") {
+        filtrarAchados(filtro);
+      } else {
+        filtroAchadoAtual = filtro;
+        if (typeof renderizarAchados === "function") renderizarAchados(listaAchadosGlobal);
+      }
+    } else if (typeof renderizarAchados === "function") {
+      renderizarAchados(listaAchadosGlobal);
+    }
+
+    const alvoAchados = document.getElementById("gridAchados");
+    setTimeout(() => {
+      if (alvoAchados) alvoAchados.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 300);
+
+    deepLinkProcessado = true;
+    return;
+  }
+
+  // 5) ?categoria=Restaurantes
+  if (categoria) {
+    categoriaAtual = categoria;
+    renderizarEmpresas();
+    deepLinkProcessado = true;
+    return;
+  }
+
+  // 6) ?busca=pizza
+  if (busca) {
+    const campoBusca = document.getElementById("campoBusca");
+    if (campoBusca) {
+      campoBusca.value = busca;
+      categoriaAtual = "Todas";
+      renderizarEmpresas();
+    }
+    deepLinkProcessado = true;
+    return;
+  }
+
+  // 7) ?anunciante=ID_Cadastro ou Nome_Negocio
+  if (anunciante && dadosGlobais && Array.isArray(dadosGlobais.empresas)) {
+    const alvo = anunciante.trim().toLowerCase();
+    const empresa = dadosGlobais.empresas.find((emp) => {
+      const id = String(emp.ID_Cadastro || emp.id || emp.ID || "").trim().toLowerCase();
+      const nome = String(emp.Nome_Negocio || "").trim().toLowerCase();
+      return id === alvo || nome === alvo;
+    });
+
+    if (empresa) {
+      const campoBusca = document.getElementById("campoBusca");
+      if (campoBusca) campoBusca.value = empresa.Nome_Negocio || "";
+      categoriaAtual = "Todas";
+      renderizarEmpresas();
+
+      const grid = document.getElementById("gridEmpresas");
+      if (grid) grid.scrollIntoView({ behavior: "smooth", block: "start" });
+      deepLinkProcessado = true;
+    }
+  }
+}
+
+
+
+
+
+  
 </script>
 
 </body>
