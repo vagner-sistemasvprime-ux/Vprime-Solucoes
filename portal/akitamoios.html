@@ -6106,13 +6106,22 @@ function verificarParametrosDaUrl() {
     return;
   }
 
+  // Helper: remove o "hidden" da <section> (e do elemento, se tiver)
+  const mostrarSecaoDoElemento = (el) => {
+    if (!el) return null;
+    el.classList.remove("hidden");
+    const secaoPai = el.closest("section");
+    if (secaoPai) secaoPai.classList.remove("hidden");
+    return secaoPai || el;
+  };
+
   // 2) ?aba=sorteios
   if (aba === "sorteios" || aba === "sorteio") {
     const secaoSorteios = document.getElementById("secaoSorteios");
-    if (secaoSorteios) secaoSorteios.classList.remove("hidden");
+    const alvo = mostrarSecaoDoElemento(secaoSorteios);
     if (typeof carregarSorteiosPublico === "function") carregarSorteiosPublico();
     setTimeout(() => {
-      if (secaoSorteios) secaoSorteios.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (alvo) alvo.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 300);
     deepLinkProcessado = true;
     return;
@@ -6120,8 +6129,9 @@ function verificarParametrosDaUrl() {
 
   // 3) ?aba=vagas (ou ?aba=empregos)
   if (aba === "vagas" || aba === "vaga" || aba === "empregos" || aba === "emprego") {
-    if (typeof renderizarVagas === "function") renderizarVagas(listaVagasGlobal);
     const alvoVagas = document.getElementById("gridEmpregos");
+    mostrarSecaoDoElemento(alvoVagas);
+    if (typeof renderizarVagas === "function") renderizarVagas(listaVagasGlobal);
     setTimeout(() => {
       if (alvoVagas) alvoVagas.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 300);
@@ -6131,8 +6141,9 @@ function verificarParametrosDaUrl() {
 
   // 4) ?aba=eventos
   if (aba === "eventos" || aba === "evento") {
-    if (typeof renderizarEventos === "function") renderizarEventos(listaEventosGlobal, "gridEventos");
     const alvoEventos = document.getElementById("gridEventos");
+    mostrarSecaoDoElemento(alvoEventos);
+    if (typeof renderizarEventos === "function") renderizarEventos(listaEventosGlobal, "gridEventos");
     setTimeout(() => {
       if (alvoEventos) alvoEventos.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 300);
@@ -6142,13 +6153,14 @@ function verificarParametrosDaUrl() {
 
   // 5) ?aba=achados (opcional: &filtro=perdido ou &filtro=encontrado)
   if (aba === "achados" || aba === "achado" || aba === "perdidos") {
+    const alvoAchados = document.getElementById("gridAchados");
+    mostrarSecaoDoElemento(alvoAchados);
     if (filtro === "perdido" || filtro === "encontrado" || filtro === "todos") {
       if (typeof filtrarAchados === "function") filtrarAchados(filtro);
       else if (typeof renderizarAchados === "function") renderizarAchados(listaAchadosGlobal);
     } else if (typeof renderizarAchados === "function") {
       renderizarAchados(listaAchadosGlobal);
     }
-    const alvoAchados = document.getElementById("gridAchados");
     setTimeout(() => {
       if (alvoAchados) alvoAchados.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 300);
