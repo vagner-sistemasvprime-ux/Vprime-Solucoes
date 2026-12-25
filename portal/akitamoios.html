@@ -1548,6 +1548,10 @@ let listaSorteiosGlobal = []; // <--- 1. DECLARAÇÃO DA VARIÁVEL GLOBAL DOS SO
 // CARREGAMENTO DE DADOS COM CACHE INSTANTÂNEO
 // ==========================================
 async function carregarDados() {
+  // Verifica uma única vez se a URL tem filtro de anunciante, categoria ou busca
+  const paramsUrl = new URLSearchParams(window.location.search);
+  const temFiltroUrl = paramsUrl.has('anunciante') || paramsUrl.has('categoria') || paramsUrl.has('busca');
+
   // -----------------------------------------------------------------
   // FASE 0: EXIBIÇÃO INSTANTÂNEA VIA CACHE LOCAL (0ms)
   // -----------------------------------------------------------------
@@ -1568,7 +1572,7 @@ async function carregarDados() {
       if (typeof renderizarDestaquesComRotacao === 'function') {
         renderizarDestaquesComRotacao(dadosGlobais.empresas);
       }
-      if (typeof renderizarGuiaComercialGrid === 'function') {
+      if (!temFiltroUrl && typeof renderizarGuiaComercialGrid === 'function') {
         renderizarGuiaComercialGrid(dadosGlobais.empresas);
       }
 
@@ -1624,7 +1628,7 @@ async function carregarDados() {
     if (typeof renderizarDestaquesComRotacao === 'function') {
       renderizarDestaquesComRotacao(dadosGlobais.empresas);
     }
-    if (typeof renderizarGuiaComercialGrid === 'function') {
+    if (!temFiltroUrl && typeof renderizarGuiaComercialGrid === 'function') {
       renderizarGuiaComercialGrid(dadosGlobais.empresas);
     }
 
@@ -1659,7 +1663,6 @@ async function carregarDados() {
     }
   }
 }
-
     // Notificação Customizada
     function notificar(mensagem, tipo = 'sucesso', titulo = null) {
       const modal = document.getElementById('modalNotificacao');
