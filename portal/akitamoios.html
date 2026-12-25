@@ -6023,10 +6023,6 @@ window.addEventListener("load", atualizarVisualBotaoPush);
 let deepLinkProcessado = false;
 
 function verificarParametrosDaUrl() {
-  console.log("🔎 [DeepLink] Iniciando verificação. Processado antes?", deepLinkProcessado);
-  console.log("🔎 [DeepLink] URL atual:", window.location.href);
-  console.log("🔎 [DeepLink] Search:", window.location.search);
-
   if (deepLinkProcessado) return;
 
   const params = new URLSearchParams(window.location.search);
@@ -6036,22 +6032,23 @@ function verificarParametrosDaUrl() {
   const anunciante = params.get("anunciante");
   const busca = params.get("busca");
 
-  console.log("🔎 [DeepLink] Parâmetros lidos:", { aba, filtro, categoria, anunciante, busca });
-
   if (!aba && !categoria && !anunciante && !busca) {
-    console.log("ℹ️ [DeepLink] Nenhum parâmetro de deep-link na URL.");
     deepLinkProcessado = true;
     return;
   }
 
-  if (anunciante) {
-    const temEmpresas = !!(dadosGlobais && Array.isArray(dadosGlobais.empresas));
-    const qtdEmpresas = temEmpresas ? dadosGlobais.empresas.length : 0;
-    console.log("🔎 [DeepLink] Buscando anunciante:", anunciante, "| Total empresas carregadas:", qtdEmpresas);
+  // Helper para exibir o Guia Comercial e garantir que #gridEmpresas esteja visível
+  const abrirGuiaComercial = () => {
+    const secaoGuia = document.getElementById("secaoGuiaComercial");
+    if (secaoGuia) {
+      secaoGuia.classList.remove("hidden");
+    }
+  };
 
-    if (!temEmpresas || qtdEmpresas === 0) {
-      console.warn("⚠️ [DeepLink] dadosGlobais.empresas ainda vazio nesta chamada. Vai tentar de novo na próxima fase.");
-      return;
+  // 1) ?anunciante=ID_Cadastro ou Nome_Negocio
+  if (anunciante) {
+    if (!dadosGlobais || !Array.isArray(dadosGlobais.empresas) || dadosGlobais.empresas.length === 0) {
+      return; // Tenta novamente na próxima fase (API)
     }
 
     const normalizar = (str) =>
@@ -6062,7 +6059,6 @@ function verificarParametrosDaUrl() {
         .toLowerCase();
 
     const alvo = normalizar(anunciante);
-    console.log("🔎 [DeepLink] Alvo normalizado:", alvo);
 
     const empresa = dadosGlobais.empresas.find((emp) => {
       const id = normalizar(emp.ID_Cadastro || emp.id || emp.ID);
@@ -6070,68 +6066,44 @@ function verificarParametrosDaUrl() {
       return id === alvo || nome === alvo || nome.includes(alvo);
     });
 
-    console.log("🔎 [DeepLink] Empresa encontrada:", empresa);
-
     if (!empresa) {
-      console.warn("❌ [DeepLink] Nenhuma empresa bateu com o alvo:", alvo);
-      console.log("📋 [DeepLink] Nomes disponíveis:", dadosGlobais.empresas.map(e => e.Nome_Negocio));
       deepLinkProcessado = true;
       return;
     }
 
-    const campoBusca = document.getElementById("campoBusca");
-    const grid = document.getElementById("gridEmpresas");
-    console.log("🔎 [DeepLink] Elementos DOM:", {
-      campoBuscaEncontrado: !!campoBusca,
-      gridEncontrado: !!grid,
-      categoriaAtualAntes: typeof categoriaAtual !== "undefined" ? categoriaAtual : "indefinida"
-    });
+    abrirGuiaComercial();
 
+    const campoBusca = document.getElementById("campoBusca");
     if (campoBusca) {
       campoBusca.value = empresa.Nome_Negocio || "";
-      console.log("✅ [DeepLink] campoBusca preenchido com:", campoBusca.value);
     }
 
     if (typeof categoriaAtual !== "undefined") {
       categoriaAtual = "Todas";
     }
 
-    console.log("▶️ [DeepLink] Chamando renderizarEmpresas()...");
     renderizarEmpresas();
 
-    console.log("🔎 [DeepLink] Após renderizarEmpresas():", {
-      filhosNoGrid: grid ? grid.children.length : 0,
-      contadorTexto: document.getElementById("contadorEmpresas")?.innerText
-    });
+    const grid = document.getElementById("gridEmpresas");
+    setTimeout(() => {
+      const card = grid ? grid.firstElementChild : null;
+      const alvoScroll = card || grid;
 
-    if (grid) {
-      setTimeout(() => {
-        const rect = grid.getBoundingClientRect();
-        console.log("📐 [DeepLink] Posição do #gridEmpresas antes do scroll:", {
-          top: rect.top,
-          height: rect.height,
-          scrollY: window.scrollY
-        });
+      if (alvoScroll) {
+        alvoScroll.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
 
-        grid.scrollIntoView({ behavior: "smooth", block: "center" });
-
-        setTimeout(() => {
-          console.log("📐 [DeepLink] scrollY depois do scroll:", window.scrollY);
-          const card = grid.firstElementChild;
-          console.log("🃏 [DeepLink] Primeiro card no grid:", card);
-          if (card) {
-            card.classList.add("ring-4", "ring-amber-400");
-            setTimeout(() => card.classList.remove("ring-4", "ring-amber-400"), 3000);
-          }
-        }, 600);
-      }, 300);
-    }
+      if (card) {
+        card.classList.add("ring-4", "ring-amber-400");
+        setTimeout(() => card.classList.remove("ring-4", "ring-amber-400"), 3000);
+      }
+    }, 300);
 
     deepLinkProcessado = true;
     return;
   }
 
-  // Demais parâmetros (aba, categoria, busca)
+  // 2) ?aba=sorteios
   if (aba === "sorteios" || aba === "sorteio") {
     const secaoSorteios = document.getElementById("secaoSorteios");
     if (secaoSorteios) secaoSorteios.classList.remove("hidden");
@@ -6143,6 +6115,7 @@ function verificarParametrosDaUrl() {
     return;
   }
 
+  // 3) ?aba=vagas (ou ?aba=empregos)
   if (aba === "vagas" || aba === "vaga" || aba === "empregos" || aba === "emprego") {
     if (typeof renderizarVagas === "function") renderizarVagas(listaVagasGlobal);
     const alvoVagas = document.getElementById("gridEmpregos");
@@ -6153,6 +6126,7 @@ function verificarParametrosDaUrl() {
     return;
   }
 
+  // 4) ?aba=eventos
   if (aba === "eventos" || aba === "evento") {
     if (typeof renderizarEventos === "function") renderizarEventos(listaEventosGlobal, "gridEventos");
     const alvoEventos = document.getElementById("gridEventos");
@@ -6163,6 +6137,7 @@ function verificarParametrosDaUrl() {
     return;
   }
 
+  // 5) ?aba=achados (opcional: &filtro=perdido ou &filtro=encontrado)
   if (aba === "achados" || aba === "achado" || aba === "perdidos") {
     if (filtro === "perdido" || filtro === "encontrado" || filtro === "todos") {
       if (typeof filtrarAchados === "function") filtrarAchados(filtro);
@@ -6178,20 +6153,32 @@ function verificarParametrosDaUrl() {
     return;
   }
 
+  // 6) ?categoria=Alimentação
   if (categoria) {
+    abrirGuiaComercial();
     categoriaAtual = categoria;
     renderizarEmpresas();
+    const grid = document.getElementById("gridEmpresas");
+    setTimeout(() => {
+      if (grid) grid.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 300);
     deepLinkProcessado = true;
     return;
   }
 
+  // 7) ?busca=alpha
   if (busca) {
+    abrirGuiaComercial();
     const campoBusca = document.getElementById("campoBusca");
     if (campoBusca) {
       campoBusca.value = busca;
       categoriaAtual = "Todas";
       renderizarEmpresas();
     }
+    const grid = document.getElementById("gridEmpresas");
+    setTimeout(() => {
+      if (grid) grid.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 300);
     deepLinkProcessado = true;
   }
 }
