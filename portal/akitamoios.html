@@ -6123,11 +6123,20 @@ function verificarParametrosDaUrl() {
 
   // 7) ?anunciante=ID_Cadastro ou Nome_Negocio
   if (anunciante && dadosGlobais && Array.isArray(dadosGlobais.empresas)) {
-    const alvo = anunciante.trim().toLowerCase();
+    // Função para ignorar maiúsculas, acentos e espaços
+    const normalizar = (str) =>
+      String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, "")
+        .toLowerCase();
+
+    const alvo = normalizar(anunciante);
+
     const empresa = dadosGlobais.empresas.find((emp) => {
-      const id = String(emp.ID_Cadastro || emp.id || emp.ID || "").trim().toLowerCase();
-      const nome = String(emp.Nome_Negocio || "").trim().toLowerCase();
-      return id === alvo || nome === alvo;
+      const id = normalizar(emp.ID_Cadastro || emp.id || emp.ID);
+      const nome = normalizar(emp.Nome_Negocio);
+      return id === alvo || nome === alvo || nome.includes(alvo);
     });
 
     if (empresa) {
@@ -6137,7 +6146,11 @@ function verificarParametrosDaUrl() {
       renderizarEmpresas();
 
       const grid = document.getElementById("gridEmpresas");
-      if (grid) grid.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (grid) {
+        setTimeout(() => {
+          grid.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 200);
+      }
       deepLinkProcessado = true;
     }
   }
