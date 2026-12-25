@@ -6139,41 +6139,65 @@ function verificarParametrosDaUrl() {
 
   // 3) ?aba=vagas (ou ?aba=empregos)
   if (aba === "vagas" || aba === "vaga" || aba === "empregos" || aba === "emprego") {
-    const alvoVagas = document.getElementById("gridEmpregos");
-    mostrarSecaoDoElemento(alvoVagas);
+    if (typeof navegarPara === "function") {
+      navegarPara("secaoEmpregos");
+    } else {
+      const alvoVagas = document.getElementById("gridEmpregos");
+      mostrarSecaoDoElemento(alvoVagas);
+    }
+
     if (typeof renderizarVagas === "function") renderizarVagas(listaVagasGlobal);
+
     setTimeout(() => {
+      const alvoVagas = document.getElementById("secaoEmpregos") || document.getElementById("gridEmpregos");
       if (alvoVagas) alvoVagas.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 300);
+
     deepLinkProcessado = true;
     return;
   }
 
   // 4) ?aba=eventos
   if (aba === "eventos" || aba === "evento") {
-    const alvoEventos = document.getElementById("gridEventos");
-    mostrarSecaoDoElemento(alvoEventos);
+    if (typeof navegarPara === "function") {
+      navegarPara("secaoEventos");
+    } else {
+      const alvoEventos = document.getElementById("gridEventos");
+      mostrarSecaoDoElemento(alvoEventos);
+    }
+
     if (typeof renderizarEventos === "function") renderizarEventos(listaEventosGlobal, "gridEventos");
+
     setTimeout(() => {
+      const alvoEventos = document.getElementById("secaoEventos") || document.getElementById("gridEventos");
       if (alvoEventos) alvoEventos.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 300);
+
     deepLinkProcessado = true;
     return;
   }
 
   // 5) ?aba=achados (opcional: &filtro=perdido ou &filtro=encontrado)
   if (aba === "achados" || aba === "achado" || aba === "perdidos") {
-    const alvoAchados = document.getElementById("gridAchados");
-    mostrarSecaoDoElemento(alvoAchados);
+    if (typeof navegarPara === "function") {
+      navegarPara("secaoAchados");
+    } else {
+      const alvoAchados = document.getElementById("gridAchados");
+      mostrarSecaoDoElemento(alvoAchados);
+    }
+
     if (filtro === "perdido" || filtro === "encontrado" || filtro === "todos") {
       if (typeof filtrarAchados === "function") filtrarAchados(filtro);
       else if (typeof renderizarAchados === "function") renderizarAchados(listaAchadosGlobal);
     } else if (typeof renderizarAchados === "function") {
       renderizarAchados(listaAchadosGlobal);
     }
+
     setTimeout(() => {
+      const alvoAchados = document.getElementById("secaoAchados") || document.getElementById("gridAchados");
       if (alvoAchados) alvoAchados.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 300);
+
     deepLinkProcessado = true;
     return;
   }
