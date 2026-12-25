@@ -6115,14 +6115,24 @@ function verificarParametrosDaUrl() {
     return secaoPai || el;
   };
 
-  // 2) ?aba=sorteios
+// 2) ?aba=sorteios
   if (aba === "sorteios" || aba === "sorteio") {
-    const secaoSorteios = document.getElementById("secaoSorteios");
-    const alvo = mostrarSecaoDoElemento(secaoSorteios);
-    if (typeof carregarSorteiosPublico === "function") carregarSorteiosPublico();
+    if (typeof navegarPara === "function") {
+      navegarPara("secaoSorteios");
+    } else {
+      const secaoSorteios = document.getElementById("secaoSorteios");
+      mostrarSecaoDoElemento(secaoSorteios);
+    }
+
+    if (typeof carregarSorteiosPublico === "function") {
+      carregarSorteiosPublico();
+    }
+
     setTimeout(() => {
+      const alvo = document.getElementById("secaoSorteios");
       if (alvo) alvo.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 300);
+
     deepLinkProcessado = true;
     return;
   }
